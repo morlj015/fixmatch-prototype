@@ -1,0 +1,45 @@
+{
+  "users": [
+    {
+      "id": "u-home-1",
+      "name": "Sarah Tenant",
+      "role": "property_user"
+    },
+    {
+      "id": "u-home-2",
+      "name": "Liam Landlord",
+      "role": "property_user"
+    },
+    {
+      "id": "c-plumb-1",
+      "name": "QuickFlow Plumbing",
+      "role": "contractor",
+      "trade": "plumber",
+      "approved": true
+    },
+    {
+      "id": "c-elec-1",
+      "name": "BrightSpark Electrical",
+      "role": "contractor",
+      "trade": "electrician",
+      "approved": true
+    },
+    {
+      "id": "c-hand-1",
+      "name": "HandyFix Services",
+      "role": "contractor",
+      "trade": "general",
+      "approved": false
+    },
+    {
+      "id": "admin-1",
+      "name": "Platform Admin",
+      "role": "admin"
+    }
+  ],
+  "jobs": [],
+  "alerts": [],
+  "chats": [],
+  "chatReads": [],
+  "typing": []
+}

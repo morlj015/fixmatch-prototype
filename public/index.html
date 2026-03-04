@@ -1,0 +1,201 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FixMatch Prototype</title>
+  <style>
+    :root { --bg:#f5f7ff; --card:#fff; --text:#0f172a; --muted:#64748b; --brand:#4f46e5; --ok:#059669; --warn:#ea580c; --line:#e2e8f0; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Inter,system-ui,Arial; color:var(--text); background:var(--bg); }
+    header { background:linear-gradient(120deg,#0f172a,#312e81); color:#fff; padding:14px 18px; display:flex; justify-content:space-between; align-items:center; }
+    .brand { display:flex; align-items:center; gap:10px; }
+    .logo { width:32px; height:32px; border-radius:9px; background:linear-gradient(145deg,#4f46e5,#14b8a6); display:grid; place-items:center; font-weight:700; }
+    .tabs { max-width:1100px; margin:14px auto 0; padding:0 12px; display:flex; gap:8px; }
+    .tab { border:0; border-radius:999px; padding:9px 14px; background:#e2e8f0; cursor:pointer; width:auto; }
+    .tab.active { background:var(--brand); color:#fff; }
+    .wrap { max-width:1100px; margin:12px auto 24px; padding:0 12px; }
+    .panel { display:none; }
+    .panel.active { display:block; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .metrics { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+    .metric { border:1px solid var(--line); border-radius:10px; padding:10px; background:#f8faff; }
+    .metric .k { color:var(--muted); font-size:12px; }
+    .metric .v { font-weight:700; font-size:21px; }
+    label { font-size:12px; color:var(--muted); }
+    input,select,textarea,button { width:100%; padding:10px; border-radius:10px; border:1px solid #cbd5e1; margin:6px 0 8px; font:inherit; }
+    textarea { min-height:72px; }
+    button { border:0; background:var(--brand); color:#fff; font-weight:600; cursor:pointer; }
+    button.secondary { width:auto; padding:8px 12px; background:#334155; }
+    button.accept { background:var(--ok); }
+    .row { display:flex; gap:8px; }
+    .job, .item { border:1px solid var(--line); border-radius:10px; padding:10px; margin-bottom:8px; background:#fff; }
+    .muted { color:var(--muted); font-size:12px; }
+    .badge { display:inline-block; font-size:12px; border-radius:999px; padding:3px 8px; background:#e2e8f0; }
+    .badge.open { background:#dbeafe; color:#1d4ed8; }
+    .badge.accepted { background:#dcfce7; color:#166534; }
+    .badge.unread { background:#ffedd5; color:#9a3412; }
+    .feed { border:1px solid var(--line); border-radius:10px; padding:8px; max-height:230px; overflow:auto; background:#fcfcff; }
+    .msg { border-bottom:1px solid var(--line); padding:7px 0; }
+    .typing { min-height:18px; color:var(--warn); font-size:12px; }
+    @media (max-width: 900px) { .grid { grid-template-columns:1fr; } .metrics { grid-template-columns:1fr 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><div class="logo">FM</div><strong>FixMatch</strong></div>
+    <button class="secondary" onclick="resetDemo()">Reset Demo</button>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchPanel('property', this)">Property</button>
+    <button class="tab" onclick="switchPanel('contractor', this)">Contractor</button>
+    <button class="tab" onclick="switchPanel('admin', this)">Admin</button>
+  </div>
+
+  <div class="wrap">
+    <section id="property" class="panel active">
+      <div class="card">
+        <h2>Property Dashboard</h2>
+        <label>Property user</label>
+        <select id="propertyUser"></select>
+        <div class="metrics">
+          <div class="metric"><div class="k">Total</div><div class="v" id="pTotal">0</div></div>
+          <div class="metric"><div class="k">Open</div><div class="v" id="pOpen">0</div></div>
+          <div class="metric"><div class="k">Accepted</div><div class="v" id="pAccepted">0</div></div>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="card">
+          <h3>Post a new issue</h3>
+          <input id="title" placeholder="Issue title" />
+          <textarea id="description" placeholder="Describe the issue"></textarea>
+          <select id="trade"><option value="plumber">Plumber</option><option value="electrician">Electrician</option><option value="general">General contractor</option></select>
+          <input id="postcode" placeholder="Postcode (optional)" />
+          <button onclick="createJob()">Post job</button>
+          <h3>My jobs</h3>
+          <div id="myJobs"></div>
+        </div>
+        <div class="card">
+          <h3>Chat with matched contractor</h3>
+          <label>Accepted job</label>
+          <select id="pChatJob"></select>
+          <div id="pTyping" class="typing"></div>
+          <div id="pFeed" class="feed"></div>
+          <textarea id="pText" placeholder="Type message"></textarea>
+          <button onclick="sendPropertyMsg()">Send</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="contractor" class="panel">
+      <div class="card">
+        <h2>Contractor Dashboard</h2>
+        <label>Approved contractor</label>
+        <select id="contractorUser"></select>
+        <div class="metrics">
+          <div class="metric"><div class="k">Matching open jobs</div><div class="v" id="cOpen">0</div></div>
+          <div class="metric"><div class="k">Accepted by me</div><div class="v" id="cAccepted">0</div></div>
+          <div class="metric"><div class="k">Acceptance rate</div><div class="v" id="cRate">0%</div></div>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="card">
+          <h3>Available jobs</h3>
+          <div id="openJobs"></div>
+        </div>
+        <div class="card">
+          <h3>Chat with property user</h3>
+          <label>Accepted job</label>
+          <select id="cChatJob"></select>
+          <div id="cTyping" class="typing"></div>
+          <div id="cFeed" class="feed"></div>
+          <textarea id="cText" placeholder="Type message"></textarea>
+          <button onclick="sendContractorMsg()">Send</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="admin" class="panel">
+      <div class="card">
+        <h2>Admin Dashboard</h2>
+        <div class="metrics">
+          <div class="metric"><div class="k">Total jobs</div><div class="v" id="aTotal">0</div></div>
+          <div class="metric"><div class="k">Open jobs</div><div class="v" id="aOpen">0</div></div>
+          <div class="metric"><div class="k">Pending contractors</div><div class="v" id="aPending">0</div></div>
+        </div>
+      </div>
+      <div class="card"><h3>Contractor approvals</h3><div id="adminContractors"></div></div>
+    </section>
+  </div>
+
+<script>
+let users = []; let unreadProperty = {}; let unreadContractor = {};
+const byId = id => document.getElementById(id);
+const api = async (path, options={}) => { const r = await fetch(path,{headers:{'Content-Type':'application/json'},...options}); const d=await r.json(); if(!r.ok) throw new Error(d.error||'Request failed'); return d; };
+
+function switchPanel(id, btn){ document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active')); document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active')); byId(id).classList.add('active'); btn.classList.add('active'); }
+
+async function loadUsers(){ users = await api('/api/users'); byId('propertyUser').innerHTML = users.filter(u=>u.role==='property_user').map(u=>`<option value="${u.id}">${u.name}</option>`).join(''); byId('contractorUser').innerHTML = users.filter(u=>u.role==='contractor'&&u.approved).map(u=>`<option value="${u.id}">${u.name} (${u.trade})</option>`).join(''); }
+
+async function createJob(){ await api('/api/jobs',{method:'POST',body:JSON.stringify({userId:byId('propertyUser').value,title:byId('title').value,description:byId('description').value,trade:byId('trade').value,postcode:byId('postcode').value})}); byId('title').value=''; byId('description').value=''; byId('postcode').value=''; await refresh(); }
+async function acceptJob(id){ await api(`/api/jobs/${id}/accept`,{method:'POST',body:JSON.stringify({contractorId:byId('contractorUser').value})}); await refresh(); }
+
+async function loadMetrics(){ const d=await api(`/api/dashboard?propertyUserId=${byId('propertyUser').value}&contractorId=${byId('contractorUser').value}`); byId('pTotal').textContent=d.propertyUser.total; byId('pOpen').textContent=d.propertyUser.open; byId('pAccepted').textContent=d.propertyUser.accepted; byId('cOpen').textContent=d.contractor.matchingOpen; byId('cAccepted').textContent=d.contractor.acceptedByMe; byId('cRate').textContent=`${d.contractor.acceptanceRate}%`; byId('aTotal').textContent=d.platform.totalJobs; byId('aOpen').textContent=d.platform.openJobs; byId('aPending').textContent=d.platform.pendingContractors; }
+
+async function loadJobs(){
+  const myJobs = await api(`/api/jobs?mine=1&userId=${byId('propertyUser').value}`);
+  byId('myJobs').innerHTML = myJobs.length ? myJobs.map(j=>`<div class="job"><strong>${j.title}</strong> <span class="badge ${j.status}">${j.status}</span><div class="muted">${j.description}</div></div>`).join('') : '<div class="muted">No jobs yet.</div>';
+
+  const acceptedMine = myJobs.filter(j=>j.status==='accepted');
+  byId('pChatJob').innerHTML = acceptedMine.length ? acceptedMine.map(j=>`<option value="${j.id}">${j.title}${unreadProperty[j.id]?` (${unreadProperty[j.id]} new)`:''}</option>`).join('') : '<option value="">No accepted jobs</option>';
+
+  const contractor = users.find(u=>u.id===byId('contractorUser').value);
+  const list = contractor ? await api(`/api/jobs?trade=${contractor.trade}`) : [];
+  byId('openJobs').innerHTML = list.length ? list.map(j=>`<div class="job"><strong>${j.title}</strong> <span class="badge ${j.status}">${j.status}</span><div class="muted">${j.description}</div>${j.status==='open'?`<button class="accept" onclick="acceptJob('${j.id}')">Accept (first wins)</button>`:`<div class="muted">Accepted by ${j.acceptedByName||'Unknown'}</div>`}</div>`).join('') : '<div class="muted">No matching jobs.</div>';
+
+  const acceptedByMe = list.filter(j=>j.status==='accepted' && j.acceptedBy===byId('contractorUser').value);
+  byId('cChatJob').innerHTML = acceptedByMe.length ? acceptedByMe.map(j=>`<option value="${j.id}">${j.title}${unreadContractor[j.id]?` (${unreadContractor[j.id]} new)`:''}</option>`).join('') : '<option value="">No accepted jobs</option>';
+}
+
+async function loadAdmin(){ const contractors = await api('/api/admin/contractors'); byId('adminContractors').innerHTML = contractors.map(c=>`<div class="item"><strong>${c.name}</strong> <span class="muted">(${c.trade})</span> <span class="badge ${c.approved?'accepted':'open'}">${c.approved?'approved':'pending'}</span><div class="row"><button onclick="setApproval('${c.id}',true)">Approve</button><button style="background:#dc2626" onclick="setApproval('${c.id}',false)">Set pending</button></div></div>`).join(''); }
+async function setApproval(id, approved){ await api(`/api/admin/contractors/${id}/approval`,{method:'POST',body:JSON.stringify({approved})}); await loadUsers(); await refresh(); }
+
+async function loadUnread(){ unreadProperty = await api(`/api/chats/unread/${byId('propertyUser').value}`); unreadContractor = await api(`/api/chats/unread/${byId('contractorUser').value}`); }
+
+async function loadChat(jobId, viewerId, feedEl){
+  if(!jobId){ byId(feedEl).innerHTML='<div class="muted">No accepted job selected.</div>'; return; }
+  const thread = await api(`/api/chats/${jobId}?viewerId=${viewerId}`);
+  byId(feedEl).innerHTML = thread.length ? thread.map(m=>`<div class="msg"><strong>${m.senderName}</strong><div>${m.text}</div><div class="muted">${new Date(m.createdAt).toLocaleString()}</div></div>`).join('') : '<div class="muted">No messages yet.</div>';
+  await api(`/api/chats/${jobId}/read`,{method:'POST',body:JSON.stringify({userId:viewerId})});
+}
+
+async function loadTyping(jobId, viewerId, outEl){
+  if(!jobId){ byId(outEl).textContent=''; return; }
+  const active = await api(`/api/chats/${jobId}/typing?viewerId=${viewerId}`);
+  byId(outEl).textContent = active.length ? `${active[0].name} is typing...` : '';
+}
+
+async function sendPropertyMsg(){ const jobId=byId('pChatJob').value; if(!jobId) return; await api(`/api/chats/${jobId}`,{method:'POST',body:JSON.stringify({senderId:byId('propertyUser').value,text:byId('pText').value})}); byId('pText').value=''; await refresh(); }
+async function sendContractorMsg(){ const jobId=byId('cChatJob').value; if(!jobId) return; await api(`/api/chats/${jobId}`,{method:'POST',body:JSON.stringify({senderId:byId('contractorUser').value,text:byId('cText').value})}); byId('cText').value=''; await refresh(); }
+
+async function setTyping(jobId, userId, isTyping){ if(!jobId) return; await api(`/api/chats/${jobId}/typing`,{method:'POST',body:JSON.stringify({userId,isTyping})}); }
+
+function wireTyping(){
+  let pTimer; byId('pText').addEventListener('input', async ()=>{ clearTimeout(pTimer); await setTyping(byId('pChatJob').value, byId('propertyUser').value, true); pTimer=setTimeout(()=>setTyping(byId('pChatJob').value, byId('propertyUser').value, false),1200); });
+  let cTimer; byId('cText').addEventListener('input', async ()=>{ clearTimeout(cTimer); await setTyping(byId('cChatJob').value, byId('contractorUser').value, true); cTimer=setTimeout(()=>setTyping(byId('cChatJob').value, byId('contractorUser').value, false),1200); });
+}
+
+async function refresh(){ await loadUnread(); await loadMetrics(); await loadJobs(); await loadAdmin(); await loadChat(byId('pChatJob').value, byId('propertyUser').value, 'pFeed'); await loadChat(byId('cChatJob').value, byId('contractorUser').value, 'cFeed'); await loadTyping(byId('pChatJob').value, byId('propertyUser').value, 'pTyping'); await loadTyping(byId('cChatJob').value, byId('contractorUser').value, 'cTyping'); }
+async function resetDemo(){ await api('/api/reset',{method:'POST'}); await loadUsers(); await refresh(); }
+
+byId('propertyUser').addEventListener('change', refresh);
+byId('contractorUser').addEventListener('change', refresh);
+byId('pChatJob').addEventListener('change', ()=>loadChat(byId('pChatJob').value, byId('propertyUser').value, 'pFeed'));
+byId('cChatJob').addEventListener('change', ()=>loadChat(byId('cChatJob').value, byId('contractorUser').value, 'cFeed'));
+
+(async function init(){ await loadUsers(); wireTyping(); await refresh(); setInterval(refresh, 4000); })();
+</script>
+</body>
+</html>
